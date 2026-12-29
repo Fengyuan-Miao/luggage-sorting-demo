@@ -1,0 +1,1017 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>岚湾机场 · 行李分拣演示</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --ink: #172c36;
+        --sub: #536770;
+        --paper: #f2f1eb;
+        --line: #d4d9d5;
+        --sun: #ffcf52;
+        --white: #fffefa;
+        --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          15px/1.5 Arial,
+          "PingFang SC",
+          "Noto Sans CJK SC",
+          sans-serif;
+      }
+      button,
+      input {
+        font: inherit;
+        accent-color: #19756d;
+      }
+      button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        background: transparent;
+        color: inherit;
+        cursor: pointer;
+        border: 0;
+        border-radius: 7px;
+        font-weight: 600;
+        min-height: 42px;
+        padding: 0 13px;
+      }
+      button:disabled {
+        opacity: 0.42;
+        cursor: default;
+      }
+      button:enabled:hover {
+        background: #dfe6e2;
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 3px solid #147892;
+        outline-offset: 3px;
+      }
+      header {
+        background: var(--ink);
+        color: white;
+      }
+      header > div,
+      main,
+      footer {
+        width: min(1160px, 93%);
+        margin: auto;
+      }
+      header > div,
+      section,
+      footer,
+      .controls,
+      .head,
+      .desc,
+      .buttons,
+      .times,
+      .quick {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      header > div {
+        height: 61px;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+      }
+      header small {
+        font: 13px var(--mono);
+        color: #d4e1df;
+        letter-spacing: 1.5px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .brand span {
+        font-weight: 400;
+        color: #c9d5d9;
+        margin-left: 8px;
+        border-left: 1px solid #61747a;
+        padding-left: 18px;
+      }
+      h1 {
+        font-size: clamp(25px, 3vw, 38px);
+        line-height: 1.25;
+        letter-spacing: -0.6px;
+        margin: 0 0 6px;
+      }
+      p {
+        margin: 0;
+        color: var(--sub);
+      }
+      section {
+        padding: 26px 0 21px;
+      }
+      .meter {
+        text-align: right;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .meter b {
+        font: 600 30px var(--mono);
+      }
+      .meter small {
+        font-size: 14px;
+        color: var(--sub);
+        letter-spacing: 1px;
+      }
+      #mini {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: conic-gradient(#128277 var(--k, 0%), #d6d9d3 0);
+        display: grid;
+        place-items: center;
+      }
+      #mini::after {
+        content: "";
+        background: var(--paper);
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+      }
+      article {
+        background: var(--white);
+        border: 1px solid #cbd1cd;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 4px 16px #22332206;
+      }
+      .head {
+        background: var(--ink);
+        color: white;
+        padding: 16px 23px;
+      }
+      .desc {
+        justify-content: start;
+        flex-wrap: wrap;
+        gap: 9px 22px;
+      }
+      #ticket {
+        background: var(--sun);
+        padding: 4px 9px;
+        color: var(--ink);
+        font: bold 18px var(--mono);
+        border-radius: 4px;
+      }
+      #weight {
+        font: bold 17px var(--mono);
+      }
+      #status {
+        color: #c3d6db;
+        font-size: 14px;
+      }
+      #state {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+        white-space: nowrap;
+      }
+      #state::before {
+        content: "";
+        border-radius: 50%;
+        width: 8px;
+        height: 8px;
+        background: var(--dot, #ffcf52);
+      }
+      #diagram {
+        width: 100%;
+        height: auto;
+        display: block;
+        background: radial-gradient(#d8dfda 0.7px, transparent 0.9px) 0 0/16px 16px;
+      }
+      #diagram text {
+        font-family: Arial, "PingFang SC", "Noto Sans CJK SC", sans-serif;
+        fill: var(--ink);
+      }
+      #diagram .number {
+        font-family: var(--mono);
+        font-weight: 700;
+      }
+      #diagram .hint {
+        font-size: 14px;
+        fill: var(--sub);
+      }
+      #diagram .title {
+        font-size: 19px;
+        font-weight: 700;
+      }
+      #note {
+        font-size: 16px;
+        font-weight: 600;
+        flex: 1;
+      }
+      .footnote {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin: 0 22px 15px;
+        background: #f0f3ef;
+        border-radius: 7px;
+        min-height: 49px;
+        padding: 9px 15px;
+      }
+      #phase {
+        color: white;
+        font-weight: 600;
+        background: #4b626c;
+        font-size: 13px;
+        padding: 4px 10px;
+        border-radius: 5px;
+        white-space: nowrap;
+      }
+      .controls {
+        border-top: 1px solid var(--line);
+        padding: 14px 21px;
+        gap: 22px;
+      }
+      .buttons,
+      .quick {
+        gap: 4px;
+      }
+      .controls svg {
+        width: 18px;
+        height: 18px;
+      }
+      .times {
+        flex: 1;
+        font: 14px var(--mono);
+        color: var(--sub);
+      }
+      .times input {
+        width: 100%;
+        min-width: 40px;
+        margin: auto 0;
+        cursor: pointer;
+      }
+      #play {
+        background: var(--sun);
+        min-width: 110px;
+      }
+      #play:enabled:hover {
+        background: #ffbc22;
+      }
+      #speed {
+        font: 600 16px var(--mono);
+        background: #edf0ed;
+        min-width: 55px;
+      }
+      .listhead {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin: 20px 0 10px;
+      }
+      .listhead h2 {
+        font-size: 17px;
+        margin: 0;
+      }
+      .listhead span {
+        color: var(--sub);
+        font-size: 13px;
+      }
+      #list {
+        display: grid;
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+        gap: 9px;
+      }
+      #list button {
+        flex-direction: column;
+        align-items: start;
+        gap: 3px;
+        border: 1px solid var(--line);
+        padding: 10px 13px;
+        background: var(--white);
+        position: relative;
+        line-height: 1.35;
+      }
+      #list button:hover {
+        background: #f5f8f5;
+      }
+      #list b {
+        font: 600 16px var(--mono);
+      }
+      #list small {
+        color: var(--sub);
+        font-size: 13px;
+        font-weight: 400;
+      }
+      #list i {
+        position: absolute;
+        right: 12px;
+        top: 14px;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #d4ddd9;
+      }
+      #list button[aria-current="true"] {
+        border-color: var(--ink);
+        box-shadow: 0 0 0 1px var(--ink);
+        background: #fff9df;
+      }
+      footer {
+        padding: 17px 0 23px;
+        font-size: 12px;
+        color: var(--sub);
+      }
+      @media (max-width: 870px) {
+        #list {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+        .controls {
+          flex-wrap: wrap;
+          padding: 11px 14px;
+          gap: 7px;
+        }
+        .times {
+          order: -1;
+          flex-basis: 100%;
+        }
+        .footnote {
+          margin: 0 12px 12px;
+        }
+        .head {
+          padding: 13px;
+        }
+        .desc {
+          gap: 7px 12px;
+        }
+        .meter small {
+          display: none;
+        }
+      }
+      @media (max-width: 760px) {
+        header > div {
+          height: 49px;
+          font-size: 14px;
+        }
+        header small {
+          font-size: 11px;
+        }
+        .brand span {
+          display: none;
+        }
+        section {
+          padding: 15px 0;
+          align-items: start;
+        }
+        h1 {
+          font-size: 23px;
+        }
+        p {
+          font-size: 12px;
+        }
+        .meter b {
+          font-size: 21px;
+        }
+        #mini {
+          display: none;
+        }
+        .head {
+          align-items: start;
+          padding: 11px 13px;
+        }
+        #status {
+          flex-basis: 100%;
+          font-size: 13px;
+        }
+        .head .desc {
+          gap: 5px 10px;
+        }
+        #ticket {
+          font-size: 16px;
+        }
+        #weight {
+          font-size: 15px;
+        }
+        #state {
+          font-size: 13px;
+        }
+        #diagram {
+          max-height: 520px;
+        }
+        #diagram .title {
+          font-size: 15px;
+        }
+        #diagram .hint {
+          font-size: 12px;
+        }
+        #note {
+          font-size: 14px;
+        }
+        .footnote {
+          padding: 9px;
+          gap: 8px;
+          min-height: 57px;
+          margin: 0 8px 7px;
+        }
+        .controls {
+          padding: 8px;
+        }
+        .buttons button,
+        .quick button {
+          min-height: 40px;
+          padding: 0 9px;
+          font-size: 14px;
+        }
+        #play {
+          min-width: 80px;
+        }
+        #speed {
+          min-width: 39px;
+        }
+        .listhead span {
+          font-size: 12px;
+        }
+        #list {
+          gap: 6px;
+        }
+        #list button {
+          padding: 8px;
+        }
+        #list b {
+          font-size: 14px;
+        }
+        #list i {
+          right: 7px;
+          top: 11px;
+          width: 7px;
+          height: 7px;
+        }
+        #list small {
+          font-size: 12px;
+        }
+        footer {
+          font-size: 11px;
+        }
+      }
+      @media (max-width: 385px) {
+        .buttons button,
+        .quick button {
+          padding: 0 6px;
+        }
+        .buttons button svg:not(#play svg),
+        .quick button svg {
+          display: none;
+        }
+        #play {
+          min-width: 64px;
+        }
+        #list i {
+          display: none;
+        }
+        .meter b {
+          font-size: 18px;
+        }
+        #list small {
+          font-size: 11px;
+        }
+      }
+
+      /* 短屏教室电脑上，队列也留在首屏，避免示范时上下滚动。 */
+      @media (min-width: 871px) and (max-height: 900px) {
+        header > div {
+          height: 46px;
+        }
+        h1 {
+          font-size: 30px;
+          margin-bottom: 3px;
+        }
+        section {
+          padding: 13px 0;
+        }
+        .head {
+          padding: 10px 21px;
+        }
+        #diagram {
+          max-height: clamp(262px, calc(100vh - 406px), 362px);
+        }
+        .footnote {
+          margin: 0 16px 10px;
+          min-height: 41px;
+          padding: 6px 12px;
+        }
+        .controls {
+          padding: 8px 16px;
+        }
+        .listhead {
+          margin: 12px 0 8px;
+        }
+        #list button {
+          padding: 8px 12px;
+        }
+        footer {
+          padding: 10px 0;
+        }
+      }
+      #seek {
+        height: 26px;
+        touch-action: pan-y;
+      }
+      @media (max-width: 760px) {
+        .footnote {
+          min-height: 62px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <div class="brand">
+          <svg width="34" height="30" viewBox="0 0 34 30" aria-hidden="true">
+            <path fill="#ffcf52" d="M0 23 9 4h7L7 23zm11 0 9-19h7l-9 19zm11 0 5-11 7 11z" /></svg
+          >岚湾机场<span>地服训练室</span>
+        </div>
+        <small>LW &nbsp; / &nbsp; SORT 01</small>
+      </div>
+    </header>
+    <main>
+      <section>
+        <div>
+          <h1>托运行李去哪儿？</h1>
+          <p>先读条码，再看重量。跟着行李走一遍分拣线。</p>
+        </div>
+        <div class="meter">
+          <div id="mini"></div>
+          <small>已分拣</small><b id="count">0/8</b>
+        </div>
+      </section>
+      <article>
+        <div class="head">
+          <div class="desc"><b id="ticket"></b><span id="weight"></span><span id="status"></span></div>
+          <span id="state"></span>
+        </div>
+        <svg
+          id="diagram"
+          xmlns="http://www.w3.org/2000/svg"
+          role="img"
+          aria-label="行李先进入条码识别站，无法读取的转人工复核，读码成功后过秤，超过二十三公斤走超重通道，其余走标准通道。"
+        ></svg>
+        <div class="footnote" role="status"><span id="phase"></span><span id="note"></span></div>
+        <div class="controls">
+          <div class="buttons">
+            <button id="play"></button
+            ><button id="next">
+              <svg viewBox="0 0 20 20"><path fill="currentColor" d="M3 4v12l9-6zm10 0h3v12h-3z" /></svg
+              >单步
+            </button>
+          </div>
+          <div class="times">
+            <span id="time">00:00</span
+            ><input
+              id="seek"
+              aria-label="拖动回放秒数"
+              type="range"
+              min="0"
+              max="32"
+              step=".01"
+              value="0"
+            /><span>00:32</span>
+          </div>
+          <div class="quick">
+            <button id="speed" aria-label="切换播放速度">1×</button
+            ><button id="reset">
+              <svg viewBox="0 0 20 20">
+                <path
+                  d="M3 8a7 7 0 1 1 1 7M3 3v5h5"
+                  stroke="currentColor"
+                  fill="none"
+                  stroke-width="2"
+                /></svg
+              >重置
+            </button>
+          </div>
+        </div>
+      </article>
+      <div class="listhead">
+        <h2>行李队列</h2>
+        <span>点选行李，回到该件起点</span>
+      </div>
+      <div id="list"></div>
+    </main>
+    <footer><span>仅作流程教学，机场、规则与数据均为虚构。</span><span>SVG · 01</span></footer>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      function writeText(element, value) {
+        const text = String(value);
+        if (element.textContent !== text) element.textContent = text;
+      }
+      // 02-manifest.csv 的离线副本。第三列表示条码能否读取。
+      const data = [
+        ["L01", 17.6, true],
+        ["L02", 25.4, true],
+        ["L03", 28.1, false],
+        ["L04", 23, true],
+        ["L05", 23.1, true],
+        ["L06", 9.8, false],
+        ["L07", 22.9, true],
+        ["L08", 13.2, true],
+      ];
+      const colors = ["#087869", "#b44920", "#6554a4"],
+        tints = ["#e1f3e9", "#ffebd9", "#eeebfb"];
+      const lanes = ["标准通道", "超重通道", "人工复核"],
+        ink = "#172c36",
+        paper = "#fffefa";
+      const secondsPerBag = 4,
+        duration = secondsPerBag * data.length;
+      const STANDARD = 0,
+        OVERWEIGHT = 1,
+        MANUAL = 2;
+      function lane(i) {
+        const [, weight, readable] = data[i];
+        if (!readable) return MANUAL; // 即使超过重量上限也先转人工
+        return weight > 23 ? OVERWEIGHT : STANDARD;
+      }
+      let time = 0,
+        running = false,
+        speed = 1,
+        last = 0,
+        frame = 0,
+        stations = [],
+        rails = [];
+      const mobile = matchMedia("(max-width:760px)");
+      const txt = (x, y, s, cl = "title", anchor = "middle", color = ink, size = 0) =>
+        '<text x="' +
+        x +
+        '" y="' +
+        y +
+        '" text-anchor="' +
+        anchor +
+        '" class="' +
+        cl +
+        '" style="fill:' +
+        color +
+        (size ? ";font-size:" + size + "px" : "") +
+        '">' +
+        s +
+        "</text>";
+      const g = (x, y, s) => '<g transform="translate(' + x + " " + y + ')">' + s + "</g>";
+      const box = (x, y, w, h, r, fill, stroke = "none", sw = 1, id = "") =>
+        "<rect " +
+        (id ? 'id="' + id + '" ' : "") +
+        'x="' +
+        x +
+        '" y="' +
+        y +
+        '" width="' +
+        w +
+        '" height="' +
+        h +
+        '" rx="' +
+        r +
+        '" fill="' +
+        fill +
+        '" stroke="' +
+        stroke +
+        '" stroke-width="' +
+        sw +
+        '"/>';
+      const line = (d, c, w = 2) =>
+        '<path d="' +
+        d +
+        '" fill="none" stroke="' +
+        c +
+        '" stroke-width="' +
+        w +
+        '" stroke-linecap="round" stroke-linejoin="round"/>';
+      const icon = [
+        line("M-16 7h33M-15 -6l26 -10 5 2-13 8-4 9-4 1 1-8-9 1-6-4 3-1z", ink),
+        line(
+          "M-14 -12h-5v6M14 -12h5v6M19 6v6h-5M-19 6v6h5M-11 -7v14M-6 -7v14M-3 -7v14M4 -7v14M8 -7v14M11 -7v14",
+          ink,
+        ) + line("M-20 0H20", "#e19123", 2.4),
+        box(-17, -13, 34, 27, 6, "none", ink, 2) + line("M-10 1Q0 -11 10 1M0 4l6-9", ink),
+      ];
+      function build() {
+        const m = mobile.matches,
+          s = $("diagram");
+        s.setAttribute("viewBox", m ? "0 0 360 406" : "0 0 1160 382");
+        const nodes = m
+          ? [
+              [47, 54],
+              [179, 54],
+              [179, 207],
+            ]
+          : [
+              [93, 191],
+              [357, 191],
+              [671, 111],
+            ];
+        stations = nodes;
+        const ends = m
+          ? [
+              [63, 343],
+              [179, 343],
+              [298, 343],
+            ]
+          : [
+              [1005, 62],
+              [1005, 191],
+              [1005, 320],
+            ];
+        const paths = m
+          ? [
+              "M47 54 H179",
+              "M179 54 V207",
+              "M179 207 H83 Q63 207 63 227 V298",
+              "M179 207 V298",
+              "M179 54 H278 Q298 54 298 74 V298",
+            ]
+          : [
+              "M93 191 H357",
+              "M357 191 H468 Q490 191 490 169 V133 Q490 111 512 111 H671",
+              "M671 111 H781 Q802 111 802 90 V83 Q802 62 823 62 H890",
+              "M671 111 H781 Q802 111 802 132 V170 Q802 191 823 191 H890",
+              "M357 191 H468 Q490 191 490 213 V298 Q490 320 512 320 H890",
+            ];
+        const labels = m
+          ? [
+              [126, 135, "可读"],
+              [111, 266, "≤ 23 kg"],
+              [230, 266, "> 23 kg"],
+              [239, 136, "不可读"],
+            ]
+          : [
+              [490, 68, "条码可读"],
+              [806, 24, "≤ 23 kg"],
+              [809, 232, "> 23 kg"],
+              [631, 277, "条码不可读"],
+            ];
+        let html = "";
+        paths.forEach((d, i) => {
+          html +=
+            line(d, "#becac8", m ? 14 : 21) +
+            line(d, "#e5ebe7", m ? 11 : 18) +
+            '<path d="' +
+            d +
+            '" stroke="#a7b8b5" stroke-width="' +
+            (m ? 8 : 12) +
+            '" fill="none" stroke-dasharray="2 9"/><path id="rail' +
+            i +
+            '" d="' +
+            d +
+            '" fill="none" stroke-width="' +
+            (m ? 3.5 : 5) +
+            '" stroke-linecap="round"/>';
+        });
+        const arrows = m
+          ? [
+              [113, 54, 0],
+              [179, 105, 90],
+              [63, 237, 90],
+              [179, 237, 90],
+              [298, 218, 90],
+            ]
+          : [
+              [223, 191, 0],
+              [552, 111, 0],
+              [850, 62, 0],
+              [850, 191, 0],
+              [779, 320, 0],
+            ];
+        arrows.forEach(
+          ([x, y, a]) =>
+            (html += g(
+              x,
+              y,
+              '<path transform="rotate(' +
+                a +
+                ')" d="M-4 -6 L3 0 -4 6" stroke="#637b7a" stroke-width="3" fill="none"/>',
+            )),
+        );
+        labels.forEach(([x, y, v], i) => {
+          const c = i ? colors[i - 1] : "#476273",
+            w = m ? (i ? 65 : 51) : i === 3 ? 112 : 94;
+          html += g(
+            x,
+            y,
+            box(-w / 2, -13, w, 26, 13, i ? tints[i - 1] : "#e7eef0") +
+              txt(0, 5, v, "hint", "middle", c, m ? 12 : 15),
+          );
+        });
+        nodes.forEach(([x, y], i) => {
+          const w = m ? 82 : 163,
+            h = m ? 74 : 98;
+          html += g(
+            x,
+            y,
+            box(-w / 2, -h / 2, w, h, 12, paper, "#8fa29f", 1.5, "station" + i) +
+              g(0, m ? -13 : -15, icon[i]) +
+              txt(0, m ? 22 : 29, ["行李上带", "识别条码", "核对重量"][i]),
+          );
+        });
+        ends.forEach(([x, y], i) => {
+          const c = colors[i],
+            w = m ? 103 : 235,
+            h = m ? 94 : 92;
+          let body = box(-w / 2, -h / 2, w, h, 13, tints[i], c, 1.5, "end" + i);
+          body += txt(
+            m ? 0 : -94,
+            m ? -25 : -12,
+            "0" + (i + 1) + "  /  " + ["STD", "HVG", "CHK"][i],
+            "number",
+            m ? "middle" : "start",
+            c,
+            m ? 12 : 14,
+          );
+          body += txt(m ? 0 : -94, m ? 0 : 19, lanes[i], "title", m ? "middle" : "start", c);
+          body +=
+            '<text id="sum' +
+            i +
+            '" x="' +
+            (m ? 0 : 90) +
+            '" y="' +
+            (m ? 34 : 15) +
+            '" class="number" text-anchor="' +
+            (m ? "middle" : "end") +
+            '" style="font-size:' +
+            (m ? 29 : 43) +
+            "px;fill:" +
+            c +
+            '">0</text>';
+          html += g(x, y, body);
+        });
+        html +=
+          '<g id="bag">' +
+          box(-16, 14, 32, 6, 3, "#172c3633") +
+          line("M-6 -11V-19H6V-11M-10 12v4M10 12v4", ink, 3) +
+          box(-19, -12, 38, 26, 5, "#ffcf52", ink, 2.4) +
+          line("M-10 -11v23M9 -11v23", ink, 2) +
+          box(1, -7, 12, 6, 1, "#fffefa", ink, 1.2) +
+          "</g>";
+        s.innerHTML = html;
+        // 只在生成新布局时计算路径全长。
+        rails = paths.map((d, idx) => {
+          const element = $("rail" + idx);
+          return { element, length: element.getTotalLength() };
+        });
+        render();
+      }
+      function describeStep({ done, sums, arrived, name, dest, t, ok, kg }) {
+        if (done) return `8 件已分拣。标准 ${sums[0]} 件，超重 ${sums[1]} 件，人工复核 ${sums[2]} 件。`;
+        if (arrived) return `${name} 送往${lanes[dest]}，本件结束时计数。`;
+        if (t < 0.3) return `将 ${name} 送入读码器，优先检查条码。`;
+        if (!ok) return "条码不可读，跳过称重，直接送人工复核。";
+        if (t < 0.57) return "条码可读，前往称重站核对 23 kg 分界值。";
+        if (kg === 23) return "23.0 kg 等于上限，仍走标准通道。";
+        const reason = dest === STANDARD ? "未超限，走标准通道。" : "超过上限，转入超重通道。";
+        return `${kg.toFixed(1)} kg ${reason}`;
+      }
+
+      function render() {
+        // 已结算数完全由时间决定，向后拖动和重复播放都不累加旧值。
+        const n = Math.floor(time / secondsPerBag),
+          i = Math.min(n, data.length - 1),
+          t = time / secondsPerBag - i,
+          dest = lane(i);
+        const [name, kg, ok] = data[i],
+          done = n === data.length,
+          arrived = t >= 0.89;
+        const sums = [0, 0, 0];
+        for (let j = 0; j < n; j++) sums[lane(j)]++;
+        writeText($("ticket"), name);
+        writeText($("weight"), kg.toFixed(1) + " kg");
+        writeText($("status"), ok ? "条码可读" : "条码不可读");
+        writeText($("state"), done ? "全部完成" : running ? "演示中" : time ? "已暂停" : "待演示");
+        $("state").style.setProperty("--dot", running || done ? "#77ded0" : "#ffcf52");
+        writeText($("count"), n + "/" + data.length);
+        $("mini").style.setProperty("--k", (100 * n) / data.length + "%");
+        // 只走两种路径之一。stops 是当前件各段的起止进度，抵达后保留短暂停顿。
+        const order = ok ? [0, 1, dest + 2] : [0, 4],
+          stops = ok ? [0.05, 0.3, 0.57, 0.89] : [0.05, 0.3, 0.89];
+        let pos;
+        for (let j = 0; j < rails.length; j++) {
+          const { element: p, length: len } = rails[j],
+            idx = order.indexOf(j);
+          const f =
+            idx < 0 ? 0 : Math.min(1, Math.max(0, (t - stops[idx]) / (stops[idx + 1] - stops[idx])));
+          p.setAttribute("stroke", !f ? "none" : j < 2 ? "#4c7272" : colors[dest]);
+          p.setAttribute("stroke-dasharray", len * f + " " + (len + 2));
+          if (idx >= 0 && (idx === 0 || f > 0))
+            pos = p.getPointAtLength(Math.max(0, len - (j >= 2 ? (mobile.matches ? 21 : 29) : 0)) * f);
+        }
+        // 行李进入设备时缩小，暂停时也不遮挡站点图标和文字。
+        const narrow = mobile.matches;
+        const clear = Math.min(
+          ...stations.map(([x, y]) =>
+            Math.max(
+              Math.abs(pos.x - x) - (narrow ? 41 : 81.5),
+              Math.abs(pos.y - y) - (narrow ? 37 : 49),
+            ),
+          ),
+        );
+        const scale = Math.max(0, Math.min(narrow ? 0.66 : 1, (clear - 3) / 22));
+        $("bag").setAttribute("transform", "translate(" + pos.x + " " + pos.y + ") scale(" + scale + ")");
+        $("bag").style.display = arrived || scale < 0.18 ? "none" : "";
+        const station = arrived ? -1 : t < 0.3 ? 0 : !ok || t < 0.57 ? 1 : 2;
+        for (let j = 0; j < 3; j++) {
+          const on = arrived && j === dest;
+          writeText($("sum" + j), sums[j]);
+          $("end" + j).setAttribute("stroke-width", on ? 4 : 1.5);
+          $("station" + j).setAttribute("stroke", j === station ? ink : "#8fa29f");
+          $("station" + j).setAttribute("stroke-width", j === station ? 2.8 : 1.5);
+        }
+        writeText($("note"), describeStep({ done, sums, arrived, name, dest, t, ok, kg }));
+        writeText($("phase"), done ? "汇总" : arrived ? "到达" : ["上带", "读码", "称重"][station]);
+        $("phase").style.background = done
+          ? ink
+          : t >= 0.57 || (!ok && t >= 0.3)
+            ? colors[dest]
+            : "#4b626c";
+        writeText($("time"), "00:" + String(Math.floor(time)).padStart(2, "0"));
+        $("seek").value = time;
+        $("next").disabled = done;
+        const label = running ? "暂停" : done ? "重播" : time ? "继续" : "播放";
+        if ($("play").textContent !== label)
+          $("play").innerHTML =
+            '<svg viewBox="0 0 20 20"><path fill="currentColor" d="' +
+            (running ? "M4 3h4v14H4zm8 0h4v14h-4z" : "M4 2l13 8-13 8z") +
+            '"/></svg>' +
+            label;
+        [...$("list").children].forEach((b, j) => {
+          b.setAttribute("aria-current", String(!done && i === j));
+          writeText(b.querySelector("small"), j < n ? lanes[lane(j)] : j === i ? "当前件" : "待分拣");
+          b.querySelector("i").style.background =
+            j < n ? colors[lane(j)] : j === i ? "#dca115" : "#d4ddd9";
+        });
+      }
+      function jump(v) {
+        cancelAnimationFrame(frame);
+        running = false;
+        time = Math.max(0, Math.min(duration, v));
+        render();
+      }
+      // 帧时间可能略早于上一个输入事件，保持时钟单调，避免倍速切换时重复计时。
+      function advance(now) {
+        const stamp = Math.max(now, last);
+        time = Math.min(duration, time + ((stamp - last) * speed) / 1000);
+        last = stamp;
+        if (time === duration) running = false;
+      }
+      function tick(now) {
+        if (!running) return;
+        advance(now);
+
+        render();
+        if (running) frame = requestAnimationFrame(tick);
+      }
+      data.forEach(([name], i) => {
+        const b = document.createElement("button");
+        b.innerHTML = "<b>" + name + "</b><i></i><small></small>";
+        b.onclick = () => jump(i * secondsPerBag);
+        $("list").appendChild(b);
+      });
+      $("play").onclick = () => {
+        if (running) return jump(time);
+        if (time === duration) time = 0;
+        running = true;
+        last = performance.now();
+        render();
+        frame = requestAnimationFrame(tick);
+      };
+      $("next").onclick = () => jump(secondsPerBag * (1 + Math.floor(time / secondsPerBag)));
+      $("seek").onpointerdown = () => {
+        if (running) jump(time);
+      };
+      $("seek").oninput = (e) => jump(+e.target.value);
+      $("speed").onclick = () => {
+        if (running) {
+          advance(performance.now());
+          render();
+        }
+        speed = speed === 1 ? 2 : 1;
+        writeText($("speed"), speed + "×");
+      };
+      $("reset").onclick = () => {
+        speed = 1;
+        writeText($("speed"), "1×");
+        jump(0);
+      };
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden && running) jump(time);
+      });
+      mobile.addEventListener("change", build);
+      build();
+    </script>
+  </body>
+</html>
